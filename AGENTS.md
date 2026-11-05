@@ -31,6 +31,7 @@ Provide:
 - Build: `npm run build`
 - Test: `npm run test`
 - Format: `npx @biomejs/biome format --write .`
+- jj details: on conflict markers in the main checkout run `jj undo` or `jj abandon`, never resolve by hand; check `jj status` before any destructive operation; jj picks up git's commits on its next command (tri-45 spike 2026-10-06, tri-e09 spike 2026-11-15).
 
 Failure to adhere would trigger process termination and `git worktree remove`; this enforcement loop is planned, not yet implemented.
 
