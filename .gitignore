@@ -2,6 +2,7 @@
 node_modules/
 
 # Orchestration runtime output
+.orchestration/run-state.md
 .orchestration/state/
 .orchestration/artifacts/*.log
 .orchestration/artifacts/*.log.gz

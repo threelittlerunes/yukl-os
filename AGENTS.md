@@ -37,3 +37,7 @@ Failure to adhere would trigger process termination and `git worktree remove`; t
 ## 5. Architecture
 <!-- status: background -->
 The architecture is described in `docs/YUKL_ARCHITECTURE.md` and decision records are indexed in `docs/adr/README.md`.
+
+## 6. Start words
+<!-- status: background -->
+For `continue`, `continue coordinator`, `continue <subject>` or a new Kris brief, read [`.orchestration/START.md`](.orchestration/START.md) only in `C:/Users/kjeld/orca/projects/yukls-power-harness`. In a task worktree, continue that worktree's own task and never follow `START.md`.
