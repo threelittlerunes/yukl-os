@@ -46,6 +46,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Records standard adopted: `docs/adr/README.md` indexes decision records and the architecture document links to it (ha-32-records-adoption).
 
 ### Changed
+- Removed `orca.yaml`; the build now checks runtime agent names from `yukl.config.json` (ha-23-retire-orca-yaml)
 - `.gitignore` ignores `.internal/`, so local notes are never committed
   (cloud-yukl-verify-and-safe-fixes).
 - `yukl.policy.json` keeps `merge-implementation-pr` for a human and allows

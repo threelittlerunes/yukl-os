@@ -20,7 +20,6 @@
   "files": [
     "flow.config.json",
     "review.config.json",
-    "orca.yaml",
     ".yukl-intent.yml",
     "INTENT.md",
     "AGENTS.md",

@@ -2,7 +2,7 @@
 // Repo-only governance checks for the yukl-os repository itself.
 //
 // Everything in this module governs this repository only: community-health
-// files, the path-scoped rule routing (CLAUDE.md section 2, orca.yaml V-2),
+// files, the path-scoped rule routing (CLAUDE.md section 2, V-1),
 // the CLAUDE.md/AGENTS.md parity rule and the instruction budgets. Each check
 // reads CLAUDE.md with its `@<path>` imports expanded (readImported), so a
 // CLAUDE.md that is only `@AGENTS.md` is checked as AGENTS.md. None of it
@@ -15,8 +15,6 @@ import {
   listRuleFiles,
   readImported,
   readText,
-  readJson,
-  readYaml,
   splitFrontmatter,
   CONTRACT_SCHEMA,
 } from "./lib/harness.js";
@@ -33,7 +31,6 @@ export const REQUIRED_FILES = [
   ".gitignore",
   ".gitattributes",
   "flow.config.json",
-  "orca.yaml",
   "yukl.config.json",
   ".yukl-intent.yml",
   ".github/PULL_REQUEST_TEMPLATE.md",
@@ -53,7 +50,6 @@ export const SCAN_FILES = [
   "CLAUDE.md",
   "README.md",
   "flow.config.json",
-  "orca.yaml",
   ".yukl-intent.yml",
   "docs/YUKL_ARCHITECTURE.md",
   "docs/SDLC_PLAN.md",
@@ -253,70 +249,6 @@ export function validateRules() {
   return { errors };
 }
 
-export function validateOrcaYaml() {
-  const errors = [];
-  const doc = readYaml("orca.yaml");
-
-  if (!doc || typeof doc !== "object") {
-    return { errors: ["orca.yaml: root must be a mapping"] };
-  }
-
-  const listed = new Set();
-  const agents = doc.agents;
-  if (agents === undefined || agents === null || typeof agents !== "object") {
-    errors.push("orca.yaml: agents block must be a mapping");
-  } else {
-    for (const [name, agent] of Object.entries(agents)) {
-      if (!agent || typeof agent !== "object") {
-        errors.push(`orca.yaml: agents.${name} must be a mapping`);
-        continue;
-      }
-      if (Array.isArray(agent.rules)) {
-        for (const rule of agent.rules) if (typeof rule === "string") listed.add(rule);
-      }
-      if (!isString(agent.agent))
-        errors.push(`orca.yaml: agents.${name}.agent must be a non-empty string`);
-      else if (!ALLOWED_AGENTS.includes(agent.agent))
-        errors.push(
-          `orca.yaml: agents.${name}.agent "${agent.agent}" is not in ${ALLOWED_AGENTS.join(", ")}`,
-        );
-    }
-  }
-
-  for (const file of listRuleFiles()) {
-    if (!listed.has(file))
-      errors.push(`orca.yaml: ${file} is not listed in any agents.*.rules array (V-2)`);
-  }
-
-  const pipeline = doc.pipeline;
-  if (!pipeline || typeof pipeline !== "object") {
-    errors.push("orca.yaml: pipeline block must be a mapping");
-  } else {
-    const flow = readJson("flow.config.json");
-    if (pipeline.config !== "flow.config.json")
-      errors.push('orca.yaml: pipeline.config must be "flow.config.json"');
-    if (pipeline.artifactsDir !== flow.artifactsDir)
-      errors.push(
-        `orca.yaml: pipeline.artifactsDir must match flow.config.json artifactsDir ("${flow.artifactsDir}")`,
-      );
-  }
-
-  if (!doc.contracts || doc.contracts.schema !== CONTRACT_SCHEMA)
-    errors.push(`orca.yaml: contracts.schema must match "${CONTRACT_SCHEMA}" (AF-7)`);
-
-  const env = doc.environment;
-  if (!env || typeof env !== "object") {
-    errors.push("orca.yaml: environment block must be a mapping");
-  } else {
-    if (!isString(env.worktree?.root))
-      errors.push("orca.yaml: environment.worktree.root must be a non-empty string");
-    if (!isString(env.locks?.dir))
-      errors.push("orca.yaml: environment.locks.dir must be a non-empty string");
-  }
-
-  return { errors };
-}
-
 export function validateShippedFiles() {
   const errors = [];
   for (const file of SHIPPED_FILES) {
@@ -327,8 +259,4 @@ export function validateShippedFiles() {
       errors.push(`${file}: still contains an angle-bracket placeholder (V-4)`);
   }
   return { errors };
-}
-
-function isString(v) {
-  return typeof v === "string" && v.trim().length > 0;
 }

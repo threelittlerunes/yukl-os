@@ -17,7 +17,6 @@ import {
   PLACEHOLDER_RE,
   validateConsistency,
   validateGithubStandards,
-  validateOrcaYaml,
   validateRules,
   validateShippedFiles,
 } from "./repo-checks.js";
@@ -130,13 +129,19 @@ export function validateIntent() {
 
 /**
  * Validate the repo-wide gate config (yukl.config.json). The shared schema
- * lives in the installable core; this repo additionally requires the
- * build/test/format command shortcuts so the harness can run its own gate.
+ * lives in the installable core; this repo also checks runtime agent names
+ * and requires the build/test/format command shortcuts for its own gate.
  */
-export function validateYuklConfig() {
+export function validateYuklConfig(raw = readJson("yukl.config.json")) {
   const errors = [];
-  const raw = readJson("yukl.config.json");
   errors.push(...yuklConfigViolations(raw).map((e) => `yukl.config.json: ${e}`));
+  for (const [stage, runtime] of Object.entries(raw?.lifecycle?.runtimes ?? {})) {
+    const agent = runtime?.agent;
+    if (!ALLOWED_AGENTS.includes(agent))
+      errors.push(
+        `yukl.config.json: lifecycle.runtimes.${stage}.agent ${JSON.stringify(agent)} is not in ${ALLOWED_AGENTS.join(", ")}`,
+      );
+  }
   const commands = raw?.commands ?? {};
   for (const key of ["build", "test", "format"]) {
     if (typeof commands[key] !== "string" || commands[key].trim() === "")
@@ -172,7 +177,6 @@ export function validateAll() {
     intents: validateIntents(),
     intent: validateIntent(),
     rules: validateRules(),
-    orca: validateOrcaYaml(),
     consistency: validateConsistency(),
     shipped: validateShippedFiles(),
     github: validateGithubStandards(),
