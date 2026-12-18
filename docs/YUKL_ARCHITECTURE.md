@@ -625,7 +625,9 @@ The `lifecycle` block of `yukl.config.json` names the adapter and agent for each
 agent stage and the VCS adapter for `integrate`. The build validates that every
 named adapter has a matching file under `scripts/adapters/` and that the state
 directory resolves inside the repository; `yukl run` reads the same checks back
-through `lifecycleViolations`.
+through `lifecycleViolations`. The block configures only the lifecycle engine,
+which ADR 001 shelves; it does not route live work, which the user's own setup
+decides (`docs/adr/001-authority-standard.md`).
 
 ### 4.14 The scheduler
 <!-- status: implemented tests=tests/command-schedule.test.js#schedule runs a wave concurrently and starts the next wave only after it settles -->
