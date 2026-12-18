@@ -1,0 +1,43 @@
+# Written 2026-12-18 by the yukls-power-harness coordinator (Claude Opus 5.5). Kris approved this route 2026-12-18 ("1": intent PR, then a contract on PR #67).
+# Records only: ADR 001 accepted after design review ha-35 (round 1 FAIL, round 2 PASS), plus the ha-34 continuity records already on the branch. No code, hook, test or policy change: T1, no design review beyond ha-35 itself.
+
+intent:
+  goal: "Land PR #67 (branch chore/ha-35-adr-review): ADR 001 'Yukl is an authority standard' accepted and indexed, its ha-35 design-review evidence, the ha-34 continuity records (START.md, decisions log, session scaffold, run-state ignore rule) and one jj guidance line in AGENTS.md."
+  depends_on: []
+  scope:
+    allowed_paths:
+      - "docs/adr/001-authority-standard.md"
+      - "docs/adr/README.md"
+      - "AGENTS.md"
+      - ".gitignore"
+      - ".orchestration/START.md"
+      - ".orchestration/decisions.md"
+      - ".orchestration/sessions/.gitkeep"
+      - ".orchestration/audit/ha-34-yukl-continuity/**"
+      - ".orchestration/audit/ha-35-adr-review/**"
+      - ".orchestration/contracts/ha-35-adr-review.json"
+    forbidden_paths:
+      - ".orchestration/intents/**"
+      - "scripts/**"
+      - "tests/**"
+      - "templates/**"
+      - "package.json"
+      - "yukl.config.json"
+      - "yukl.policy.json"
+  design_constraints:
+    - "AGENTS.md: only the jj guidance line in section 4 and the section 6 start-words pointer (ha-34); CLAUDE.md keeps importing AGENTS.md unchanged."
+    - "The .gitignore change only adds the run-state ignore rule; .orchestration/run-state.md is never committed."
+    - "en-GB, hyphens only, no em or en dashes in added text."
+  acceptance:
+    - "npm run build and npm run test exit 0 in CI (validate 20, 22, 24)."
+    - "node scripts/yukl.js verify .orchestration/contracts/ha-35-adr-review.json --base origin/main exits 0 with every check PASS."
+    - "git diff --name-only origin/main...chore/ha-35-adr-review lists only allowed_paths."
+  open_points_for_planning:
+    - "Not built on purpose: the authority-standard design and its clean-device test (next step after this merge), any change to lifecycle.runtimes, deferred ha-35 advisories R2-2, ADVISORY-6 second half and ADVISORY-8."
+
+consultation:
+  requires_human_approval: false
+  tier: T1
+  reason: "Records and documentation only; the decision itself was reviewed in ha-35."
+  approvals:
+    - {who: Kris, when: "2026-12-18", what: "ADR 001 accepted; push as chore/ha-35-adr-review and open PR #67; clear its gate with this intent and a contract."}
