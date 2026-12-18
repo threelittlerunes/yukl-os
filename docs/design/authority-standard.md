@@ -66,7 +66,9 @@ The device-wide hook registrations (section 9) sit outside the repository. Write
 1. **Which repository.** For each path a tool call writes, the hook resolves the absolute path, then the Git top-level of the directory that holds it (`git rev-parse --show-toplevel`). A path outside every Git repository is allowed. A repository whose base branch has no `yukl.config.json` is not a Yukl repository, and the call is allowed silently (design plan D5).
 2. **Base branch.** `detectDefaultBranch` (existing, `scripts/yukl.js:1125`), read as `origin/<default>`. The hook does not fetch; the intent must already be merged and fetched before work starts.
 3. **Task.** From the checkout's branch name: `git symbolic-ref --short HEAD`, last segment after `/` (so `chore/ha-23-retire-orca-yaml` gives `ha-23-retire-orca-yaml`). The segment must match `^[a-z0-9][a-z0-9-]*$`. A detached HEAD (for example a jj main checkout) has no task (design plan D4).
-4. **Scope.** `git show origin/<default>:.orchestration/intents/<task_id>.yml`, parsed and validated with the existing `parseTaskIntent`. A branch whose intent is not at the base counts as no task, and the denial says the intent is not merged.
+4. **Scope.** `.orchestration/intents/<task_id>.yml` at `origin/<default>`, parsed and validated with the existing `parseTaskIntent`. A branch whose intent is not at the base counts as no task, and the denial says the intent is not merged.
+
+**Cost.** A simulated hook with one Git call per step above took a median of 588 ms per call on Windows (step 2 probes, 2026-12-18), and every write or shell call waits for it. The hook therefore reads `yukl.config.json` and the intent from the base in one `git cat-file --batch` call, and the build measures the median again with the same method. A median above 300 ms is reported to the owner before the next CLI is added.
 
 **With a task:** a write is allowed when `checkIntentPaths([path], intent)` returns no violation. The task's own contract, `.orchestration/contracts/<task_id>.json`, is allowed, as in the gate.
 
@@ -105,7 +107,7 @@ Internally every adapter maps its input to one normalised call:
 | Antigravity CLI | `write_file`, `edit_file`: field name Unknown, confirmed by probe | `run_command`: field name Unknown, confirmed by probe |
 | Pi | `write`, `edit`: `input.path` (to confirm by probe) | `bash`: `input.command` |
 
-Any other tool is `other` and allowed. Relative paths resolve against the call's `cwd`.
+Any other tool is `other` and allowed. Relative paths resolve against the call's `cwd`. Paths are normalised before matching: Claude Code passes absolute Windows paths with backslashes (step 2 probes), so each path becomes repository-relative with forward slashes.
 
 The rule engine is a pure function over the normalised call plus the facts from section 5, so each rule is tested without a CLI.
 
@@ -113,7 +115,7 @@ The rule engine is a pure function over the normalised call plus the facts from 
 
 | CLI | Deny output | Allow output | Failing closed |
 |---|---|---|---|
-| Claude Code | Exit 0, `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"<rule>: <detail>"}}` | Exit 0, no output | Registration sets `"onFailure": "block"` (Claude Code 2.1.295 or later) |
+| Claude Code | Exit 0, `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"<rule>: <detail>"}}` | Exit 0, no output | Registration sets `"onFailure": "block"` (Claude Code 2.1.295 or later). Confirmed on 2.1.353: a failing hook lets the write through without it and blocks it with it; a deny holds under `bypassPermissions` and over an allow rule (step 2 probes) |
 | Codex CLI | Same JSON shape as Claude Code | Exit 0, no output | Unknown until the probe; if local errors fail open, recorded as a gap |
 | Antigravity CLI | Exit 0, `{"decision":"deny","reason":"<rule>: <detail>"}` | Exit 0, `{"decision":"allow"}` | The CLI ignores a crashed hook, so `yukl hook` never exits non-zero for this CLI: it catches every error and prints a deny. A crash of Node itself stays a recorded gap |
 | Pi | Extension returns `{ block: true, reason: "<rule>: <detail>" }` | Returns nothing | The extension (`yukl.js` in `~/.pi/agent/extensions/`) runs `yukl hook --cli pi` and throws if it fails; Pi blocks a tool when a `tool_call` handler throws |
@@ -126,7 +128,7 @@ Every denial reason starts with the rule ID, so ADR 001's confirmation step 2 ca
 
 1. `npm install -g https://codeload.github.com/threelittlerunes/yukl-os/tar.gz/<tag>` (design plan D9). `"private": true` blocks publishing only, not installing from a tarball.
 2. `yukl hooks install --cli <claude|codex|agy|pi>` registers the hook in the CLI's user-level location (design plan D6):
-   - Claude Code: a `PreToolUse` entry with matcher `*` in `~/.claude/settings.json`
+   - Claude Code: a `PreToolUse` entry in `~/.claude/settings.json` with matcher `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, so other tools never wait for the hook
    - Codex CLI: `$CODEX_HOME/hooks.json`; the user then reviews and trusts it once with `/hooks`
    - Antigravity CLI: `~/.gemini/config/hooks.json`
    - Pi: `~/.pi/agent/extensions/yukl.js`
@@ -159,6 +161,7 @@ The device check is then proved on a real CLI by ADR 001's clean-device test (se
 - Shell commands can write files and run hidden approval commands; the host catches both.
 - Antigravity CLI ignores a hook that crashes before it can print, and Codex's behaviour on a local hook error is Unknown.
 - An agent can edit the device-wide hook registration in the user's home directory, which is outside any repository rule. The host checks still hold.
+- Each write or shell call waits for the hook (section 5, Cost).
 - The hook does not fetch, so a stale `origin/<default>` can deny a task whose intent was merged after the last fetch. The fix is a fetch, never a wider scope.
 
 ## 13. Clean-device test
@@ -171,6 +174,6 @@ Run per ADR 001's confirmation section, one CLI at a time, starting with Claude 
 
 ## 14. Open items for the build
 
-1. Probes (design plan "Unknowns"), Claude Code first: deny under `bypassPermissions` and allow rules; median time of 100 hook calls.
+1. Done 2026-12-18 for Claude Code: deny under `bypassPermissions` and allow rules, `onFailure`, and hook cost. The probe record, `.orchestration/audit/step6-probes/claude-code.md`, arrives with the first code pull request.
 2. Antigravity and Pi field names in section 7, from probe fixtures.
 3. Codex local error behaviour and `codex exec` coverage.
