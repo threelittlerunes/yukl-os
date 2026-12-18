@@ -31,9 +31,14 @@ Provide:
 - Build: `npm run build`
 - Test: `npm run test`
 - Format: `npx @biomejs/biome format --write .`
+- jj details: on conflict markers in the main checkout run `jj undo` or `jj abandon`, never resolve by hand; check `jj status` before any destructive operation; jj picks up git's commits on its next command (tri-45 spike 2026-10-06, tri-e09 spike 2026-11-15).
 
 Failure to adhere would trigger process termination and `git worktree remove`; this enforcement loop is planned, not yet implemented.
 
 ## 5. Architecture
 <!-- status: background -->
 The architecture is described in `docs/YUKL_ARCHITECTURE.md` and decision records are indexed in `docs/adr/README.md`.
+
+## 6. Start words
+<!-- status: background -->
+For `continue`, `continue coordinator`, `continue <subject>` or a new Kris brief, read [`.orchestration/START.md`](.orchestration/START.md) only in `C:/Users/kjeld/orca/projects/yukls-power-harness`. In a task worktree, continue that worktree's own task and never follow `START.md`.

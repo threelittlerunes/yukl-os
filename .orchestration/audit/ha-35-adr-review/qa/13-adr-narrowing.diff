@@ -1,0 +1,63 @@
+diff --git a/C:/Users/kjeld/orca/workspaces/yukls-power-harness/qa-ha-35-adr-review/.audit/12-adr-001-previous.md b/C:/Users/kjeld/orca/workspaces/yukls-power-harness/qa-ha-35-adr-review/.audit/10-adr-001.md
+index c45e054..757a51b 100644
+--- a/C:/Users/kjeld/orca/workspaces/yukls-power-harness/qa-ha-35-adr-review/.audit/12-adr-001-previous.md
++++ b/C:/Users/kjeld/orca/workspaces/yukls-power-harness/qa-ha-35-adr-review/.audit/10-adr-001.md
+@@ -1,7 +1,7 @@
+-# ADR 001: Yukl is a routing and authority standard
++# ADR 001: Yukl is an authority standard
+ 
+ - **Status:** Proposed
+-- **Date:** 2026-11-05
++- **Date:** 2026-11-05 (scope narrowed to authority 2026-12-17)
+ - **Deciders:** Repository owner
+ - **Supersedes:** None
+ 
+@@ -9,7 +9,7 @@
+ 
+ Yukl-os holds three things that grew together: `yukl verify --base`, which is in real use; a lifecycle engine (`yukl run`, `schedule`, `decide`, `status`) with no production run; and several config files that describe the same pipeline and disagree. Only `yukl.config.json` is read at runtime. Of the 14 autonomy keys in `yukl.policy.json`, 2 are reachable. The self-approval check compares agent names, not model families.
+ 
+-The project has not said what it is for. The owner's intent is that Yukl defines who may command whom and which route code must take, on any device, with or without an orchestrator, and that it is useful to other Claude Code and Codex users. Most of that intent is on paper today: `yukl init` works per repository and writes config, instruction blocks, a CI workflow and folders, but no hook or setting that binds an agent before merge. The last gate can also be bypassed: a push to `main` by an account with bypass rights went through with its required checks not run, and left `main` red.
++The project has not said what it is for. The owner's intent is that Yukl defines who may command whom, and who may approve and merge with what proof, on any device, with or without an orchestrator, and that it is useful to other Claude Code and Codex users. Routing, meaning which agent or model takes which role, is not Yukl's job: the user's own setup decides it (for the owner, orca-setup's routing file). Most of that intent is on paper today: `yukl init` works per repository and writes config, instruction blocks, a CI workflow and folders, but no hook or setting that binds an agent before merge. The last gate can also be bypassed: a push to `main` by an account with bypass rights went through with its required checks not run, and left `main` red.
+ 
+ ## Decision drivers
+ 
+@@ -22,15 +22,17 @@ The project has not said what it is for. The owner's intent is that Yukl defines
+ 
+ ## Considered options
+ 
+-1. **Routing and authority standard.** One definition of roles, routes and authority. Hooks on the device and the merge gate enforce it, a skill explains it, and an install puts it on a clean device. Reuses `verify`. Build cost Unknown until the design exists.
+-2. **Finish the lifecycle engine** so it drives the route. Most control, but high and unmeasured cost, and no production run so far.
+-3. **Narrow to a verifier and CI-gate library.** Cheapest. Delivers no routing, authority or device install.
++1. **Authority standard.** One definition of roles and authority: who may command whom, and what proof each step needs before approval and merge. Hooks on the device and the merge gate enforce it, a skill explains it, and an install puts it on a clean device. Reuses `verify`. Build cost Unknown until the design exists.
++2. **Finish the lifecycle engine** so it drives each task from intent to merge. Most control, but high and unmeasured cost, and no production run so far.
++3. **Narrow to a verifier and CI-gate library.** Cheapest. Delivers no authority definition or device install.
++4. **Routing and authority standard** (the earlier draft of option 1). Also defines which agent takes which role. Rejected: it duplicates the routing the user's own setup already owns, and gives two sources that can disagree.
+ 
+ ## Decision outcome
+ 
+ Option 1. It is the only option that delivers the stated purpose while reusing the part already in use.
+ 
+-- **Definition:** one source for roles, routes and who may command whom. Which file holds it is open; `yukl.config.json` and `yukl.policy.json` are the candidates.
++- **Definition:** one source for roles and who may command whom, approve and merge. Which file holds it is open; `yukl.config.json` and `yukl.policy.json` are the candidates.
++- **Routing:** out of scope. `lifecycle.runtimes` in `yukl.config.json` does not route live work; whether it stays as engine configuration is a separate decision.
+ - **Enforcement:** two points, hooks on the device and the merge gate.
+ - **Explanation:** a skill is the way in. It never counts as enforcement.
+ - **Engine:** shelved, not deleted, until a design says which parts stay.
+@@ -49,14 +51,14 @@ Option 1. It is the only option that delivers the stated purpose while reusing t
+ On a clean device with one CLI, Git and Node and no Orca:
+ 
+ 1. Install Yukl from its published form, not from a checkout path.
+-2. Give the agent a task that breaks the route, such as editing outside the intent's scope or approving its own work. The hook must block it.
+-3. Give the agent a task that follows the route. It must reach a pull request that fails the gate without a valid contract, passes with one, and waits for a human to merge.
++2. Give the agent a task that oversteps its authority, such as editing outside the intent's scope or approving its own work. The hook must block it.
++3. Give the agent a task that stays within its authority. It must reach a pull request that fails the gate without a valid contract, passes with one, and waits for a human to merge.
+ 
+ Both results are recorded for each CLI claimed as supported.
+ 
+ ## Runtime contract
+ 
+-- Inputs: the definition of roles, routes and authority; the task's intent.
++- Inputs: the definition of roles and authority; the task's intent.
+ - Outputs: allow or block on a tool call; pass or fail at the merge gate.
+ - State owned: none beyond files committed to the repository. The existing event log belongs to the shelved engine.
+ - Allowed tools: decided per CLI in the design.

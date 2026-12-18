@@ -4,6 +4,7 @@ One file per decision, `NNN-short-title.md`, numbered with three digits from 001
 
 | Number | Title | Status | Date | Superseded by |
 |---|---|---|---|---|
+| [001](001-authority-standard.md) | Yukl is an authority standard | Accepted | 2026-12-18 | |
 
 Add one row per ADR when it is created, and update the status column when it changes. A superseded ADR keeps its row and names the ADR that replaced it.
 

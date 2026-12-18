@@ -1,0 +1,33 @@
+{
+  "task_id": "ha-35-adr-review",
+  "empirical_proof": [
+    { "command": "npm run build", "expected_exit_code": 0 },
+    { "command": "npm run test", "expected_exit_code": 0 }
+  ],
+  "files_touched": [
+    ".gitignore",
+    ".orchestration/START.md",
+    ".orchestration/audit/ha-34-yukl-continuity/90-report.md",
+    ".orchestration/audit/ha-35-adr-review/qa/10-adr-001.md",
+    ".orchestration/audit/ha-35-adr-review/qa/11-adr-index.md",
+    ".orchestration/audit/ha-35-adr-review/qa/12-adr-001-previous.md",
+    ".orchestration/audit/ha-35-adr-review/qa/13-adr-narrowing.diff",
+    ".orchestration/audit/ha-35-adr-review/qa/20-orca-setup-decision-excerpt.md",
+    ".orchestration/audit/ha-35-adr-review/qa/91-coordinator-notes.md",
+    ".orchestration/audit/ha-35-adr-review/qa/92-qa-verdict.md",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/10-adr-001.md",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/12-adr-001-round1.md",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/13-fix.diff",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/30-round1-verdict.md",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/91-coordinator-notes.md",
+    ".orchestration/audit/ha-35-adr-review/qa/round-2/92-qa-verdict.md",
+    ".orchestration/audit/ha-35-adr-review/spec-r2.md",
+    ".orchestration/audit/ha-35-adr-review/spec.md",
+    ".orchestration/contracts/ha-35-adr-review.json",
+    ".orchestration/decisions.md",
+    ".orchestration/sessions/.gitkeep",
+    "AGENTS.md",
+    "docs/adr/001-authority-standard.md",
+    "docs/adr/README.md"
+  ]
+}
