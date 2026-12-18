@@ -1,14 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  readImported,
-  readText,
-  readYaml,
-  splitFrontmatter,
-  listRuleFiles,
-} from "../scripts/lib/harness.js";
+import { readImported, readText, splitFrontmatter, listRuleFiles } from "../scripts/lib/harness.js";
 import { measure, countInstructions } from "../scripts/repo-checks.js";
-import { validateRules, validateConsistency, validateOrcaYaml } from "../scripts/repo-checks.js";
+import { validateRules, validateConsistency } from "../scripts/repo-checks.js";
 
 test("countInstructions ignores headings, blanks and fenced code", () => {
   const sample = [
@@ -63,16 +57,4 @@ test("CLAUDE.md section 2 routes every rule file (V-1)", () => {
   for (const file of listRuleFiles()) {
     assert.ok(text.includes(file), `CLAUDE.md does not route ${file}`);
   }
-});
-
-test("orca.yaml lists every rule file under an agent (V-2)", () => {
-  const listed = new Set();
-  for (const agent of Object.values(readYaml("orca.yaml").agents ?? {})) {
-    for (const rule of agent.rules ?? []) listed.add(rule);
-  }
-  for (const file of listRuleFiles()) {
-    assert.ok(listed.has(file), `orca.yaml does not list ${file}`);
-  }
-  const { errors } = validateOrcaYaml();
-  assert.deepEqual(errors, []);
 });

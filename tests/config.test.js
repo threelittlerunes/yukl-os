@@ -1,11 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJson, readYaml } from "../scripts/lib/harness.js";
-import { validateFlowConfig, validateIntent } from "../scripts/validate-config.js";
+import {
+  validateFlowConfig,
+  validateIntent,
+  validateYuklConfig,
+} from "../scripts/validate-config.js";
 import {
   ALLOWED_AGENTS,
   validateGithubStandards,
-  validateOrcaYaml,
   validateShippedFiles,
 } from "../scripts/repo-checks.js";
 
@@ -18,18 +21,14 @@ test("flow.config.json parses and satisfies the pipeline schema", () => {
   assert.deepEqual(errors, []);
 });
 
-test("orca.yaml, flow.config.json and yukl.config.json route the drafting runtime to omp and validate (task routing-omp)", () => {
-  const orca = readYaml("orca.yaml");
-  assert.equal(orca.agents.drafter.agent, "omp", "orca.yaml must route the drafter to omp");
-
+test("flow.config.json and yukl.config.json route the drafting runtime to omp and validate (task routing-omp)", () => {
   const flow = readJson("flow.config.json");
   const drafter = flow.pipeline.find((s) => s.id === "expert-power-drafter");
   assert.ok(drafter, "expert-power-drafter stage is required");
   assert.equal(drafter.agent, "omp", "the drafter stage must route to omp");
 
-  // orca.yaml and flow.config.json describe the pipeline, but `yukl run`
-  // dispatches a stage from yukl.config.json (lifecycle.runtimes), so the two
-  // above can both say omp while a live run still starts opencode.
+  // `yukl run` dispatches from yukl.config.json (lifecycle.runtimes),
+  // not flow.config.json.
   const yukl = readJson("yukl.config.json");
   const runtimes = yukl.lifecycle?.runtimes ?? {};
   assert.equal(
@@ -50,8 +49,17 @@ test("orca.yaml, flow.config.json and yukl.config.json route the drafting runtim
 
   assert.ok(ALLOWED_AGENTS.includes("omp"), "omp must be an allowed agent");
 
-  assert.deepEqual(validateOrcaYaml().errors, []);
   assert.deepEqual(validateFlowConfig().errors, []);
+});
+
+test("yukl.config.json accepts shipped runtime agents and rejects an unknown agent", () => {
+  assert.deepEqual(validateYuklConfig().errors, []);
+
+  const config = readJson("yukl.config.json");
+  config.lifecycle.runtimes.audit.agent = "unknown-agent";
+  assert.deepEqual(validateYuklConfig(config).errors, [
+    `yukl.config.json: lifecycle.runtimes.audit.agent "unknown-agent" is not in ${ALLOWED_AGENTS.join(", ")}`,
+  ]);
 });
 
 test("flow.config.json drafter writes the standardised contract path", () => {
@@ -74,11 +82,6 @@ test(".yukl-intent.yml parses and contains no placeholder text (IC-10)", () => {
   assert.ok(doc.rational_persuasion.empirical_proof.length > 0);
 
   const { errors } = validateIntent();
-  assert.deepEqual(errors, []);
-});
-
-test("orca.yaml is structurally cross-checked against flow.config.json and the contract schema", () => {
-  const { errors } = validateOrcaYaml();
   assert.deepEqual(errors, []);
 });
 

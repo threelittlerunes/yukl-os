@@ -1,0 +1,17 @@
+{
+  "task_id": "ha-23-retire-orca-yaml",
+  "empirical_proof": [
+    { "command": "npm run build", "expected_exit_code": 0 },
+    { "command": "npm run test", "expected_exit_code": 0 }
+  ],
+  "files_touched": [
+    ".orchestration/contracts/ha-23-retire-orca-yaml.json",
+    "CHANGELOG.md",
+    "orca.yaml",
+    "package.json",
+    "scripts/repo-checks.js",
+    "scripts/validate-config.js",
+    "tests/config.test.js",
+    "tests/rules.test.js"
+  ]
+}
