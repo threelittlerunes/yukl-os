@@ -1,34 +1,46 @@
-# Written 2026-12-18 by the yukls-power-harness coordinator (Claude Opus 5.5).
-# Step 6, build steps 3 and 4 of the approved design plan v1 (Kris, 2026-12-18: "1" to every
-# recommendation D1-D11). Merged before the implementation pull request, so `yukl verify --base`
-# reads this scope from the base branch.
+# Version 3, written 2026-12-19 by the yukls-power-harness coordinator (Claude Opus 5.5).
+# Replaces the version merged in PR #72, after three design review rounds. The specification is now
+# docs/design/authority-standard-v3.md. Merged before the implementation pull request, so
+# `yukl verify --base` reads this scope from the base branch.
 
 intent:
-  goal: "Build the device half of the authority standard for Claude Code, as specified in docs/design/authority-standard.md: `yukl hook --cli claude` (the rule engine with rules YUKL-PROTECTED, YUKL-SCOPE, YUKL-NO-TASK, YUKL-NO-AGENT-APPROVAL and YUKL-HOOK-ERROR, plus the Claude Code adapter), the `authority` section of yukl.config.json in the config validator, and `yukl hooks install|uninstall|status --cli claude`. This first code pull request also carries the coordinator records held for it by the owner's decision of 2026-12-18."
+  goal: "Build the device half of the authority standard for Claude Code, as specified in docs/design/authority-standard-v3.md: a Claude Code plugin in plugins/yukl whose PreToolUse hook enforces YUKL-PROTECTED, YUKL-SCOPE, YUKL-NO-TASK, YUKL-NO-AGENT-APPROVAL and YUKL-HOOK-ERROR, the marketplace file that publishes it, and the build check for the `authority` section of yukl.config.json. The merge gate keeps its behaviour. This first code pull request also carries the coordinator records held for it by the owner's decision of 2026-12-18."
   depends_on: []
   scope:
     allowed_paths:
-      - "scripts/authority/**"
-      - "scripts/commands/hook.js"
-      - "scripts/commands/hooks.js"
+      - "plugins/yukl/**"
+      - ".claude-plugin/marketplace.json"
       - "scripts/yukl.js"
       - "scripts/validate-config.js"
       - "tests/authority-*.test.js"
       - "tests/fixtures/authority/**"
-      - "README.md"
-      - "docs/YUKL_ARCHITECTURE.md"
-      - "docs/design/authority-standard.md"
-      - "CHANGELOG.md"
+      - "biome.json"
       - "package.json"
+      - "package-lock.json"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/YUKL_ARCHITECTURE.md"
       - ".orchestration/contracts/ha-37-authority-hook-claude.json"
       - ".orchestration/audit/ha-37-authority-hook-claude/**"
       - ".orchestration/decisions.md"
-      - ".orchestration/decisions-archive/**"
-      - ".orchestration/audit/ha-23-retire-orca-yaml/**"
-      - ".orchestration/audit/step6-probes/**"
+      - ".orchestration/decisions-archive/2026-12.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/90-drafter-report.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa-spec.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/spec.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/01-commits.txt"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/02-diffstat.txt"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/10-changes.diff"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/89-drafter-report.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/90-verify-output.txt"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/91-coordinator-audit.md"
+      - ".orchestration/audit/ha-23-retire-orca-yaml/qa/92-qa-verdict.md"
+      - ".orchestration/audit/step6-probes/claude-code.md"
+      - ".orchestration/audit/step6-probes/claude-plugin.md"
+      - ".orchestration/audit/step6-probes/claude-plugin-v2.md"
     forbidden_paths:
       - ".orchestration/intents/**"
       - ".orchestration/run-state.md"
+      - "scripts/commands/**"
       - "scripts/lifecycle/**"
       - "scripts/adapters/**"
       - "yukl.config.json"
@@ -38,37 +50,37 @@ intent:
       - "templates/**"
       - ".github/**"
       - ".claude/**"
+      - "docs/design/**"
+      - "docs/adr/**"
       - "AGENTS.md"
       - "CLAUDE.md"
   design_constraints:
-    - "docs/design/authority-standard.md (as merged in PR #71) is the specification. Where the build finds it wrong or incomplete, the drafter stops and reports; a change to the design is made only with the owner's approval and recorded in that file."
-    - "Reuse, do not copy: matchesGlob, checkIntentPaths, isAllowedDocPath, parseTaskIntent and detectDefaultBranch from scripts/yukl.js. Export what is needed; do not change their behaviour."
-    - "No new dependencies. Node 20 or later, as package.json engines says."
-    - "The rule engine is a pure function over the normalised call (design section 7) and the repository facts (design section 5); Git is called only from a separate facts module."
-    - "Base-branch reads use one `git cat-file --batch` call for yukl.config.json and the intent (design section 5, Cost). The hook never fetches and never reads scope or protected paths from the working tree."
-    - "Paths are normalised to repository-relative POSIX form before matching; Windows backslash paths are covered by tests."
-    - "Claude Code output is exactly as in design section 8: exit 0 with the hookSpecificOutput deny JSON, or exit 0 with no output to allow. Every deny reason starts with its rule ID. Inside a Yukl repository any internal error is a YUKL-HOOK-ERROR deny; outside one, errors allow."
-    - "`yukl hooks install --cli claude` writes one PreToolUse entry to the user's Claude Code settings with matcher `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, `\"onFailure\": \"block\"`, and the absolute paths of the Node binary and scripts/yukl.js. It merges, never replaces, keeps a timestamped backup, and is idempotent; uninstall removes only the Yukl entry. The settings path is injectable, and no test or build step reads or writes the real user settings."
-    - "Only Claude Code is built. Codex, Antigravity CLI and Pi adapters are later tasks; `--cli` rejects them with a clear message."
-    - "The merge gate (`yukl verify`) does not change behaviour. Existing tests do not change; any existing test that needs a change stops the work and is reported."
-    - "The held coordinator records (.orchestration/decisions.md, .orchestration/decisions-archive/**, .orchestration/audit/ha-23-retire-orca-yaml/**, .orchestration/audit/step6-probes/**) are added as the coordinator committed them, not edited by the drafter."
-    - "package.json version goes to 2.2.0 with a CHANGELOG entry; no tag or release is created in this task."
+    - "docs/design/authority-standard-v3.md is the specification. Where the build finds it wrong or incomplete, the drafter stops and reports; only the owner approves a change to it."
+    - "The pure functions the hook and the gate share move to plugins/yukl/lib/core.mjs, and scripts/yukl.js keeps exporting the same names. They are moved, not copied or changed."
+    - "The merge gate does not change behaviour, and no existing test changes. A test that needs a change stops the work and is reported."
+    - "The rules are a pure function. Only plugins/yukl/lib/facts.mjs touches the file system or Git."
+    - "For a write, the hook starts at most one Git command, plus one `git check-ignore` when it would otherwise deny. A shell command costs none. The hook never updates refs. Both Git calls share one 5-second limit."
+    - "No new dependencies. js-yaml is vendored unmodified, with its licence. Node 20 or later."
+    - "Nothing is installed on this device, and no test or script reads or writes the real Claude Code settings or plugin folders."
+    - "Only Claude Code is built."
+    - "The coordinator adds the held records (the .orchestration/decisions and audit paths outside this task's own folder); the drafter does not create or edit them."
+    - "Version 2.2.0 in package.json, package-lock.json and plugin.json, with a CHANGELOG entry. No tag or release."
     - "en-GB, hyphens only, no em or en dashes in added text."
   acceptance:
-    - "npm run build, npm run test and npm run format:check exit 0 on a clean checkout."
-    - "node scripts/yukl.js verify .orchestration/contracts/ha-37-authority-hook-claude.json --base origin/main exits 0 with every check PASS."
-    - "For each of the five rules, a test sends a known-bad Claude Code PreToolUse input and gets a deny whose reason starts with that rule ID, and a known-good control is allowed with no output."
-    - "Tests show: a path outside any Git repository and a write in a repository without yukl.config.json at the base are allowed with no output; an intent widened in the working tree does not widen scope; on branch intent/<task_id> only that task's intent file may be written; an injected internal error inside a Yukl repository gives YUKL-HOOK-ERROR."
-    - "Install tests on a temporary settings file show merge with existing hooks and keys, a backup, idempotence, and an uninstall that leaves the rest of the file byte-identical."
-    - "Deliberate faults, each run and recorded in the audit folder: removing each rule's check makes its known-bad test fail; reading the intent from the working tree instead of the base makes the widened-intent test fail."
-    - "The hook's median time over 100 calls in this repository on a task branch, measured with the step 2 method, is recorded in the audit folder; above 300 ms it is reported to the owner."
-    - "Live check on the owner's device after merge, not in CI: with the hook installed, `claude -p` on a task branch is denied a write outside scope with the YUKL-SCOPE ID and allowed a write inside scope."
+    - "For the pull request's final commit, the CI jobs on Ubuntu pass on GitHub's merge result: build, test, format check and the contract gate. The coordinator records the run link, the branch commit, the merge commit CI checked and the base. (G1 and G2 in tests/init.test.js fail on the owner's Windows device before this change.)"
+    - "In that run, `node scripts/yukl.js verify --base origin/main` discovers the contract and reports PASS on every check, with the held records included."
+    - "For each of the five rules, a test runs hook.mjs as a process on a known-bad recorded input and gets exit 0 and the complete deny JSON of design section 7, with a reason that starts with that rule ID; a known-good control gets exit 0 and no output."
+    - "Every numbered test group in design section 10, items 1 to 11, has at least one named test, including every row of both tables in section 4."
+    - "Deliberate faults: switching off each of the five rules, and reading the intent from the working tree, each makes its own named test fail while a separate control passes. Each run is recorded in the audit folder."
+    - "Timing over 100 write calls and 100 shell calls of the real hook, run in the task worktree after a write outside scope was seen to be denied, is recorded with median, p90, maximum and the number over 1000 ms. A write median above 300 ms or any call over 1000 ms goes to the owner before merge."
+    - "The drafter runs `claude plugin validate` on the final marketplace and plugin folders, and both pass."
+    - "Owner's live check after merge, not in CI: with the plugin installed at user scope from GitHub, `claude -p` on a task branch is denied a write outside scope with YUKL-SCOPE and the file is unchanged; a write inside scope changes the file. The owner also tries disable and, at the next version, update."
   open_points_for_planning:
-    - "Not built on purpose: adapters for Codex, Antigravity CLI and Pi; the release tag and tarball install (after this merges); host settings and the agent GitHub identity (D8); the clean-device test; retiring flow.config.json, review.config.json and yukl render (D10); the skill (D11)."
+    - "Not built on purpose: hooks for Codex, Antigravity CLI and Pi; host settings and the agent GitHub identity; the clean-device test; retiring flow.config.json, review.config.json and yukl render (D10); the skill (D11)."
 
 consultation:
   requires_human_approval: true
   tier: T3
-  reason: "New enforcement code that writes to the user's Claude Code settings and decides allow or deny on every agent write; the owner approves the intent and the merge."
+  reason: "New enforcement code that decides allow or deny on Claude Code's file and shell calls once installed, and a move of functions the merge gate uses; the owner approves the intent and the merge."
   approvals:
-    - {who: Kris, when: "2026-12-18", what: "Design plan v1 approved with every recommendation; draft this intent for an intent PR he merges."}
+    - {who: Kris, when: "2026-12-19", what: "Design v2 approved with the five choices in its section 14; design v3 with the fixes from review rounds 2 and 3 approved for this pull request."}
